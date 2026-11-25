@@ -1,6 +1,11 @@
 const form = document.getElementById("registration-form");
 const message = document.getElementById("message");
 const submitBtn = document.getElementById("submit-btn");
+const ticket = document.getElementById("ticket");
+const qrImage = document.getElementById("qr-image");
+const ticketId = document.getElementById("ticket-id");
+const downloadBtn = document.getElementById("download-btn");
+const newBtn = document.getElementById("new-btn");
 
 function showMessage(text, type) {
   message.textContent = text;
@@ -47,8 +52,16 @@ form.addEventListener("submit", async (event) => {
     const result = await response.json();
 
     if (response.ok) {
-      showMessage("Registered! Your ticket ID: " + result.id, "success");
+      // Swap the form for the ticket: QR image + download button
+      qrImage.src = result.qr_url;
+      downloadBtn.href = result.qr_url + "?download=1";
+      ticketId.textContent = "Ticket ID: " + result.id;
       form.reset();
+      showMessage("", "");
+      form.hidden = true;
+      document.querySelector(".card > h1").hidden = true;
+      document.querySelector(".card > .subtitle").hidden = true;
+      ticket.hidden = false;
     } else {
       showMessage(result.error || "Something went wrong.", "error");
     }
@@ -57,4 +70,12 @@ form.addEventListener("submit", async (event) => {
   } finally {
     submitBtn.disabled = false;
   }
+});
+
+newBtn.addEventListener("click", () => {
+  ticket.hidden = true;
+  qrImage.removeAttribute("src");
+  form.hidden = false;
+  document.querySelector(".card > h1").hidden = false;
+  document.querySelector(".card > .subtitle").hidden = false;
 });

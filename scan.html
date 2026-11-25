@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Check-in Scanner</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="card">
+    <h1>Check-in Scanner</h1>
+    <p class="subtitle">Staff only. Scan an attendee's QR code to mark them as Checked In.</p>
+
+    <label for="admin_key">Staff key</label>
+    <input type="password" id="admin_key" placeholder="Leave empty when testing on your own computer">
+
+    <button type="button" id="camera-btn">Start Camera Scanner</button>
+    <div id="reader"></div>
+
+    <label for="manual">USB barcode scanner / type the ticket ID</label>
+    <input type="text" id="manual" placeholder="Click here, then scan" autocomplete="off">
+
+    <div id="result" role="status"></div>
+  </main>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="/scan.js"></script>
+</body>
+</html>

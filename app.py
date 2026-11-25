@@ -1,10 +1,12 @@
 import hmac
+import io
 import os
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from flask import Flask, jsonify, request, send_from_directory
+import qrcode
+from flask import Flask, jsonify, request, send_file, send_from_directory
 
 app = Flask(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -76,7 +78,7 @@ def query(sql, params=(), fetch=None):
 
 
 def init_db():
-    # checked_in / checked_in_at are left here for the check-in step later.
+    # checked_in / checked_in_at are filled in when the QR code is scanned.
     query(
         """
         CREATE TABLE IF NOT EXISTS attendees (
@@ -106,6 +108,21 @@ def is_admin():
     return hmac.compare_digest(supplied, ADMIN_KEY)
 
 
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def make_qr_png(text):
+    """Turn text (the ticket ID) into a QR code PNG image in memory."""
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=4)
+    qr.add_data(text)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    buffer.seek(0)
+    return buffer
+
+
 # ---------------------------------------------------------------- pages
 @app.route("/")
 def index():
@@ -120,6 +137,18 @@ def style():
 @app.route("/script.js")
 def script():
     return send_from_directory(BASE_DIR, "script.js")
+
+
+# Check-in scanner page for the staff (the page is public, but the check-in
+# API behind it needs the staff key).
+@app.route("/scan")
+def scan_page():
+    return send_from_directory(BASE_DIR, "scan.html")
+
+
+@app.route("/scan.js")
+def scan_script():
+    return send_from_directory(BASE_DIR, "scan.js")
 
 
 # ---------------------------------------------------------------- API
@@ -148,9 +177,69 @@ def register():
     except IntegrityError:
         return jsonify(error="This email is already registered."), 409
 
-    # NEXT STEPS GO HERE: generate the QR code from ticket_id (Step 2) and
-    # email it (Step 3). See the separate "other parts" files.
-    return jsonify(id=ticket_id), 201
+    # The QR code is made from the ticket ID the moment someone registers.
+    # The image itself is served by /api/qr/<id>.png below.
+    return jsonify(id=ticket_id, qr_url="/api/qr/" + ticket_id + ".png"), 201
+
+
+# The QR code image for one ticket. Add ?download=1 to make it a file download.
+@app.route("/api/qr/<ticket_id>.png")
+def qr_image(ticket_id):
+    if not UUID_RE.match(ticket_id):
+        return jsonify(error="Invalid ticket ID."), 400
+    if not query("SELECT id FROM attendees WHERE id = %s", (ticket_id,), "one"):
+        return jsonify(error="Ticket not found."), 404
+    return send_file(
+        make_qr_png(ticket_id),
+        mimetype="image/png",
+        as_attachment=request.args.get("download") == "1",
+        download_name="seminar-qr-ticket.png",
+        max_age=0,
+    )
+
+
+# Called by the scanner page (or a USB barcode scanner) with the scanned text.
+@app.route("/api/checkin", methods=["POST"])
+def checkin():
+    if not is_admin():
+        return jsonify(error="Staff key required."), 401
+
+    data = request.get_json(silent=True) or {}
+    ticket_id = (data.get("id") or "").strip().lower()
+    if not UUID_RE.match(ticket_id):
+        return jsonify(status="invalid", error="This is not a valid ticket QR code."), 400
+
+    attendee = query(
+        "SELECT full_name, organization, checked_in, checked_in_at FROM attendees WHERE id = %s",
+        (ticket_id,),
+        "one",
+    )
+    if not attendee:
+        return jsonify(status="not_found", error="Ticket not found."), 404
+
+    if attendee["checked_in"]:
+        return jsonify(
+            status="already_checked_in",
+            full_name=attendee["full_name"],
+            organization=attendee["organization"],
+            checked_in_at=attendee["checked_in_at"],
+        )
+
+    # "AND checked_in = 0" stops two scanners from checking in the same person twice.
+    checked_in_at = now_text()
+    changed = query(
+        "UPDATE attendees SET checked_in = 1, checked_in_at = %s WHERE id = %s AND checked_in = 0",
+        (checked_in_at, ticket_id),
+    )
+    if not changed:
+        return jsonify(status="already_checked_in", full_name=attendee["full_name"],
+                       organization=attendee["organization"], checked_in_at=checked_in_at)
+    return jsonify(
+        status="checked_in",
+        full_name=attendee["full_name"],
+        organization=attendee["organization"],
+        checked_in_at=checked_in_at,
+    )
 
 
 # Staff-only list so the team can verify that entries are saved.

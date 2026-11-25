@@ -28,6 +28,15 @@
       <button type="submit" id="submit-btn">Register</button>
       <p id="message" role="status"></p>
     </form>
+
+    <section id="ticket" hidden>
+      <h2>Registration complete!</h2>
+      <p class="subtitle">Download your QR code and show it at the entrance. Please keep it safe.</p>
+      <img id="qr-image" alt="Your QR code ticket" width="240" height="240">
+      <p id="ticket-id" class="ticket-id"></p>
+      <a id="download-btn" class="button" download="seminar-qr-ticket.png">Download QR Code</a>
+      <button type="button" id="new-btn" class="secondary">Register another person</button>
+    </section>
   </main>
 
   <script src="/script.js"></script>

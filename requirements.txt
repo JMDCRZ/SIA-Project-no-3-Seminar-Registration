@@ -2,3 +2,4 @@ flask
 gunicorn
 pymysql
 certifi
+qrcode[pil]
