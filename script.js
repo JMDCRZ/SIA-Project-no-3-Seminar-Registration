@@ -6,6 +6,24 @@ const qrImage = document.getElementById("qr-image");
 const ticketId = document.getElementById("ticket-id");
 const downloadBtn = document.getElementById("download-btn");
 const newBtn = document.getElementById("new-btn");
+const recoverSection = document.getElementById("recover");
+const recoverToggle = document.getElementById("recover-toggle");
+const recoverForm = document.getElementById("recover-form");
+const recoverMessage = document.getElementById("recover-message");
+const heading = document.querySelector(".card > h1");
+const subtitle = document.querySelector(".card > .subtitle");
+
+// Show the QR code + download button instead of the forms
+function showTicket(result) {
+  qrImage.src = result.qr_url;
+  downloadBtn.href = result.qr_url + "?download=1";
+  ticketId.textContent = "Ticket ID: " + result.id;
+  form.hidden = true;
+  recoverSection.hidden = true;
+  heading.hidden = true;
+  subtitle.hidden = true;
+  ticket.hidden = false;
+}
 
 function showMessage(text, type) {
   message.textContent = text;
@@ -52,16 +70,9 @@ form.addEventListener("submit", async (event) => {
     const result = await response.json();
 
     if (response.ok) {
-      // Swap the form for the ticket: QR image + download button
-      qrImage.src = result.qr_url;
-      downloadBtn.href = result.qr_url + "?download=1";
-      ticketId.textContent = "Ticket ID: " + result.id;
       form.reset();
       showMessage("", "");
-      form.hidden = true;
-      document.querySelector(".card > h1").hidden = true;
-      document.querySelector(".card > .subtitle").hidden = true;
-      ticket.hidden = false;
+      showTicket(result);
     } else {
       showMessage(result.error || "Something went wrong.", "error");
     }
@@ -76,6 +87,41 @@ newBtn.addEventListener("click", () => {
   ticket.hidden = true;
   qrImage.removeAttribute("src");
   form.hidden = false;
-  document.querySelector(".card > h1").hidden = false;
-  document.querySelector(".card > .subtitle").hidden = false;
+  recoverSection.hidden = false;
+  heading.hidden = false;
+  subtitle.hidden = false;
+});
+
+recoverToggle.addEventListener("click", () => {
+  recoverForm.hidden = !recoverForm.hidden;
+});
+
+recoverForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  recoverMessage.textContent = "Looking up...";
+  recoverMessage.className = "";
+
+  try {
+    const response = await fetch("/api/recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: document.getElementById("recover_email").value.trim(),
+        contact_number: document.getElementById("recover_contact").value.trim(),
+      }),
+    });
+    const result = await response.json();
+
+    if (response.ok) {
+      recoverForm.reset();
+      recoverMessage.textContent = "";
+      showTicket(result);
+    } else {
+      recoverMessage.textContent = result.error || "Something went wrong.";
+      recoverMessage.className = "error";
+    }
+  } catch (err) {
+    recoverMessage.textContent = "Could not reach the server.";
+    recoverMessage.className = "error";
+  }
 });

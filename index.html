@@ -29,6 +29,20 @@
       <p id="message" role="status"></p>
     </form>
 
+    <section id="recover">
+      <button type="button" id="recover-toggle" class="secondary">Already registered? Get your QR code again</button>
+      <form id="recover-form" hidden novalidate>
+        <label for="recover_email">Email Address</label>
+        <input type="email" id="recover_email" autocomplete="email">
+
+        <label for="recover_contact">Contact Number</label>
+        <input type="tel" id="recover_contact" autocomplete="tel">
+
+        <button type="submit" id="recover-btn">Show My QR Code</button>
+        <p id="recover-message" role="status"></p>
+      </form>
+    </section>
+
     <section id="ticket" hidden>
       <h2>Registration complete!</h2>
       <p class="subtitle">Download your QR code and show it at the entrance. Please keep it safe.</p>

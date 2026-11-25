@@ -2,8 +2,12 @@ const adminKey = document.getElementById("admin_key");
 const cameraBtn = document.getElementById("camera-btn");
 const manual = document.getElementById("manual");
 const result = document.getElementById("result");
+const spinner = document.getElementById("spinner");
+
+const PAUSE_MS = 2000; // how long the result stays before the camera scans again
 
 let scanner = null;
+let busy = false; // true while a scan is being checked
 let lastText = "";
 let lastTime = 0;
 
@@ -21,12 +25,6 @@ function show(type, title, details) {
 }
 
 async function checkIn(text) {
-  // The camera reads the same QR again and again, so ignore repeats for 3 seconds
-  const now = Date.now();
-  if (text === lastText && now - lastTime < 3000) return;
-  lastText = text;
-  lastTime = now;
-
   try {
     const response = await fetch("/api/checkin", {
       method: "POST",
@@ -49,20 +47,47 @@ async function checkIn(text) {
   }
 }
 
+// Called every time the camera reads a QR code
+async function onCameraScan(text) {
+  text = text.trim();
+  if (busy) return;
+  // Ignore the same code if it is still being held up right after a scan
+  if (text === lastText && Date.now() - lastTime < 5000) return;
+
+  busy = true;
+  const current = scanner;
+  try { current.pause(true); } catch (err) {} // freeze the picture
+  spinner.hidden = false;
+
+  await checkIn(text);
+
+  spinner.hidden = true;
+  lastText = text;
+  lastTime = Date.now();
+
+  // Keep the result on screen for a moment, then scan again by itself
+  setTimeout(() => {
+    if (scanner === current) {
+      try { current.resume(); } catch (err) {}
+    }
+    busy = false;
+  }, PAUSE_MS);
+}
+
 cameraBtn.addEventListener("click", async () => {
   if (scanner) {
-    await scanner.stop();
+    const old = scanner;
     scanner = null;
+    busy = false;
+    spinner.hidden = true;
     cameraBtn.textContent = "Start Camera Scanner";
+    try { await old.stop(); old.clear(); } catch (err) {}
     return;
   }
+
   scanner = new Html5Qrcode("reader");
   try {
-    await scanner.start(
-      { facingMode: "environment" },
-      { fps: 10, qrbox: 250 },
-      (text) => checkIn(text.trim())
-    );
+    await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, onCameraScan);
     cameraBtn.textContent = "Stop Camera Scanner";
   } catch (err) {
     scanner = null;

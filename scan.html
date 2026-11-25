@@ -15,7 +15,10 @@
     <input type="password" id="admin_key" placeholder="Leave empty when testing on your own computer">
 
     <button type="button" id="camera-btn">Start Camera Scanner</button>
-    <div id="reader"></div>
+    <div id="reader-wrap">
+      <div id="reader"></div>
+      <div id="spinner" hidden></div>
+    </div>
 
     <label for="manual">USB barcode scanner / type the ticket ID</label>
     <input type="text" id="manual" placeholder="Click here, then scan" autocomplete="off">

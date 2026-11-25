@@ -182,6 +182,21 @@ def register():
     return jsonify(id=ticket_id, qr_url="/api/qr/" + ticket_id + ".png"), 201
 
 
+# Lets an attendee get their ticket back (for example after closing the tab).
+# Both the email AND the contact number must match what they registered with.
+@app.route("/api/recover", methods=["POST"])
+def recover():
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    contact_digits = re.sub(r"\D", "", data.get("contact_number") or "")
+
+    row = query("SELECT id, contact_number FROM attendees WHERE email = %s", (email,), "one")
+    saved_digits = re.sub(r"\D", "", row["contact_number"]) if row else ""
+    if not row or not contact_digits or contact_digits != saved_digits:
+        return jsonify(error="No registration found with that email and contact number."), 404
+    return jsonify(id=row["id"], qr_url="/api/qr/" + row["id"] + ".png")
+
+
 # The QR code image for one ticket. Add ?download=1 to make it a file download.
 @app.route("/api/qr/<ticket_id>.png")
 def qr_image(ticket_id):
