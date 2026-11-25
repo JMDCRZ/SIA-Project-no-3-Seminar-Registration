@@ -3,3 +3,4 @@ gunicorn
 pymysql
 certifi
 qrcode[pil]
+python-dotenv

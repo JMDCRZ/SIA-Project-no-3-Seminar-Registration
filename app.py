@@ -8,6 +8,14 @@ from datetime import datetime, timedelta, timezone
 import qrcode
 from flask import Flask, jsonify, request, send_file, send_from_directory
 
+#for automated email delivery
+import smtplib
+import ssl
+from email.message import EmailMessage
+from dotenv import load_dotenv
+
+load_dotenv()
+
 app = Flask(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -123,6 +131,72 @@ def make_qr_png(text):
     return buffer
 
 
+def send_ticket_email(to_email, full_name, ticket_id):
+    msg = EmailMessage()
+
+    msg["Subject"] = "Your Seminar Registration Confirmation"
+    msg["From"] = os.environ["SMTP_EMAIL"]
+    msg["To"] = to_email
+
+    msg.set_content(
+        f"Hello {full_name}!\n\n"
+        "Thank you for registering for our seminar.\n"
+        "Your registration has been confirmed.\n"
+        "Please view your QR ticket in the HTML version "
+        "of this email.\n\n"
+        "Event Registration Team"
+    )
+
+    # Generate the same QR code using the saved ticket ID
+    qr_buffer = make_qr_png(ticket_id)
+
+    # Create the HTML email
+    html_body = f"""
+    <html>
+        <body>
+            <h2>Hello, {full_name}!</h2>
+            <p>Thank you for registering for our seminar.
+            This email serves as your confirmation.</p>
+            <p>Here is your QR ticket:</p>
+            <img src="cid:ticket-qr" width="200">
+            <p>Ticket ID: {ticket_id}</p>
+            <p>Please present this QR code during check-in.</p>
+        </body>
+    </html>
+    """
+
+    msg.add_alternative(html_body, subtype="html")
+
+    # Embed QR image inside the email
+    html_part = msg.get_payload()[-1]
+
+    html_part.add_related(
+        qr_buffer.getvalue(),
+        maintype="image",
+        subtype="png",
+        cid="<ticket-qr>",
+        filename="seminar-ticket.png",
+        disposition="inline"
+    )
+
+    # Connect to Gmail SMTP and send
+    context = ssl.create_default_context()
+
+    with smtplib.SMTP(
+        os.environ["SMTP_SERVER"],
+        int(os.environ["SMTP_PORT"])
+    ) as server:
+
+        server.starttls(context=context)
+
+        server.login(
+            os.environ["SMTP_EMAIL"],
+            os.environ["SMTP_PASSWORD"]
+        )
+
+        server.send_message(msg)
+
+
 # ---------------------------------------------------------------- pages
 @app.route("/")
 def index():
@@ -154,6 +228,7 @@ def scan_script():
 # ---------------------------------------------------------------- API
 @app.route("/api/register", methods=["POST"])
 def register():
+    
     data = request.get_json(silent=True) or {}
     full_name = (data.get("full_name") or "").strip()
     email = (data.get("email") or "").strip().lower()
@@ -177,10 +252,20 @@ def register():
     except IntegrityError:
         return jsonify(error="This email is already registered."), 409
 
-    # The QR code is made from the ticket ID the moment someone registers.
-    # The image itself is served by /api/qr/<id>.png below.
-    return jsonify(id=ticket_id, qr_url="/api/qr/" + ticket_id + ".png"), 201
+    email_sent = False
 
+    try:
+        send_ticket_email(email, full_name, ticket_id)
+        email_sent = True
+    except Exception:
+        app.logger.exception("Failed to send confirmation email.")
+
+    # The QR code is made from the ticket ID the moment someone registers.
+    return jsonify(
+        id=ticket_id,
+        qr_url="/api/qr/" + ticket_id + ".png",
+        email_sent=email_sent
+    ), 201
 
 # Lets an attendee get their ticket back (for example after closing the tab).
 # Both the email AND the contact number must match what they registered with.
