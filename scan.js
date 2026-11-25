@@ -103,3 +103,21 @@ manual.addEventListener("keydown", (event) => {
   manual.value = "";
   if (text) checkIn(text);
 });
+
+
+const toggleAdminKey = document.getElementById("toggle-admin-key");
+
+// Show the initial eye icon
+lucide.createIcons();
+
+toggleAdminKey.addEventListener("click", () => {
+    const isHidden = adminKey.type === "password";
+
+    adminKey.type = isHidden ? "text" : "password";
+
+    toggleAdminKey.innerHTML = isHidden
+        ? '<i data-lucide="eye-off"></i>'
+        : '<i data-lucide="eye"></i>';
+
+    lucide.createIcons();
+});
