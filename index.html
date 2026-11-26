@@ -4,26 +4,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Event Registration</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
   <main class="card">
-    <h1>Event Registration</h1>
-    <p class="subtitle">Fill in your details to receive your QR ticket.</p>
+    <div class="card-top">
+      <span class="tag">SEMINAR PASS</span>
+      <h1>Event Registration</h1>
+      <p class="subtitle">Fill in your details to receive your QR ticket.</p>
+    </div>
 
     <form id="registration-form" novalidate>
-      <label for="full_name">Full Name *</label>
-      <input type="text" id="full_name" name="full_name" required autocomplete="name">
+      <div class="field">
+        <label for="full_name">Full Name <span class="req">*</span></label>
+        <input type="text" id="full_name" name="full_name" required autocomplete="name"
+               placeholder="e.g. Alex Rivera">
+      </div>
 
-      <label for="email">Email Address *</label>
-      <input type="email" id="email" name="email" required autocomplete="email">
+      <div class="field">
+        <label for="email">Email Address <span class="req">*</span></label>
+        <input type="email" id="email" name="email" required autocomplete="email"
+               placeholder="e.g. alex@example.com">
+      </div>
 
-      <label for="organization">Organization *</label>
-      <input type="text" id="organization" name="organization" required autocomplete="organization">
+      <div class="field">
+        <label for="organization">Organization <span class="req">*</span></label>
+        <input type="text" id="organization" name="organization" required autocomplete="organization"
+               placeholder="e.g. School, Club, or Company">
+      </div>
 
-      <label for="contact_number">Contact Number *</label>
-      <input type="tel" id="contact_number" name="contact_number" required autocomplete="tel"
-             placeholder="e.g. 09171234567">
+      <div class="field">
+        <label for="contact_number">Contact Number <span class="req">*</span></label>
+        <input type="tel" id="contact_number" name="contact_number" required autocomplete="tel"
+               placeholder="e.g. 09171234567">
+      </div>
 
       <button type="submit" id="submit-btn">Register</button>
       <p id="message" role="status"></p>
@@ -32,11 +51,17 @@
     <section id="recover">
       <button type="button" id="recover-toggle" class="secondary">Already registered? Get your QR code again</button>
       <form id="recover-form" hidden novalidate>
-        <label for="recover_email">Email Address</label>
-        <input type="email" id="recover_email" autocomplete="email">
+        <div class="field">
+          <label for="recover_email">Email Address</label>
+          <input type="email" id="recover_email" autocomplete="email"
+                 placeholder="e.g. alex@example.com">
+        </div>
 
-        <label for="recover_contact">Contact Number</label>
-        <input type="tel" id="recover_contact" autocomplete="tel">
+        <div class="field">
+          <label for="recover_contact">Contact Number</label>
+          <input type="tel" id="recover_contact" autocomplete="tel"
+                 placeholder="e.g. 09171234567">
+        </div>
 
         <button type="submit" id="recover-btn">Show My QR Code</button>
         <p id="recover-message" role="status"></p>
@@ -44,15 +69,18 @@
     </section>
 
     <section id="ticket" hidden>
+      <span class="tag ticket-badge">ENTRY PASS READY</span>
       <h2>Registration complete!</h2>
       <p class="subtitle">Download your QR code and show it at the entrance. Please keep it safe.</p>
-      <img id="qr-image" alt="Your QR code ticket" width="240" height="240">
+      <div class="qr-frame">
+        <img id="qr-image" alt="Your QR code ticket" width="240" height="240">
+      </div>
       <p id="ticket-id" class="ticket-id"></p>
       <a id="download-btn" class="button" download="seminar-qr-ticket.png">Download QR Code</a>
       <button type="button" id="new-btn" class="secondary">Register another person</button>
     </section>
   </main>
 
-  <script src="/script.js"></script>
+  <script src="./script.js"></script>
 </body>
 </html>
