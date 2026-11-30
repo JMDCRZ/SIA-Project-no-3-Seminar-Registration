@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendee List</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <main class="card card-wide">
+    <div class="card-top">
+      <span class="tag">STAFF VIEW</span>
+      <h1>Attendee List</h1>
+      <p class="subtitle">View registered attendees for the seminar.</p>
+    </div>
+
+    <div class="field">
+      <label for="admin-key">Staff Key <span class="req">*</span></label>
+      <input type="password" id="admin-key" placeholder="Enter staff key" autocomplete="off">
+    </div>
+    <div class="attendees-actions">
+      <button type="button" id="load-btn">Load Attendees</button>
+      <button type="button" id="refresh-btn" class="secondary">Refresh</button>
+    </div>
+    <p id="attendees-message" role="status"></p>
+
+    <div id="attendees-summary" class="attendees-summary" hidden></div>
+    <div class="table-wrap" id="table-wrap" hidden>
+      <table class="attendees-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Organization</th>
+            <th>Contact</th>
+            <th>Checked In</th>
+            <th>Registered</th>
+          </tr>
+        </thead>
+        <tbody id="attendees-body"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/attendees.js"></script>
+</body>
+</html>

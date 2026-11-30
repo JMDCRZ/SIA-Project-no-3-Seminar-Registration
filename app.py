@@ -225,6 +225,16 @@ def scan_script():
     return send_from_directory(BASE_DIR, "scan.js")
 
 
+@app.route("/attendees")
+def attendees_page():
+    return send_from_directory(BASE_DIR, "attendees.html")
+
+
+@app.route("/attendees.js")
+def attendees_script():
+    return send_from_directory(BASE_DIR, "attendees.js")
+
+
 # ---------------------------------------------------------------- API
 @app.route("/api/register", methods=["POST"])
 def register():
