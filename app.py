@@ -446,5 +446,43 @@ def list_attendees():
     return jsonify(query("SELECT * FROM attendees ORDER BY registered_at DESC", (), "all"))
 
 
+# Resend confirmation email to an existing attendee
+@app.route("/api/attendees/<ticket_id>/resend", methods=["POST"])
+def resend_attendee_email(ticket_id):
+
+    # Check staff authorization
+    if not is_admin():
+        return jsonify(error="Staff key required."), 401
+
+    # Validate ticket ID
+    if not UUID_RE.match(ticket_id):
+        return jsonify(error="Invalid ticket ID."), 400
+
+    # Find the attendee in the database
+    attendee = query(
+        "SELECT id, full_name, email FROM attendees WHERE id = %s",
+        (ticket_id,),
+        "one",
+    )
+
+    if not attendee:
+        return jsonify(error="Attendee not found."), 404
+
+    # Send the email in the background
+    threading.Thread(
+        target=send_ticket_email_background,
+        args=(
+            attendee["email"],
+            attendee["full_name"],
+            attendee["id"]
+        ),
+        daemon=True,
+    ).start()
+
+    return jsonify(
+        message="Resend requested. Email is being sent."
+    ), 202
+
+
 if __name__ == "__main__":
     app.run(debug=True)

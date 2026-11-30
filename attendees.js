@@ -34,13 +34,35 @@ function render(rows) {
       checked ? `Yes (${fmt(row.checked_in_at)})` : "No",
       fmt(row.registered_at),
     ];
-    cells.forEach((text, idx) => {
-      const td = document.createElement("td");
-      td.textContent = text;
-      if (idx === 5) td.className = checked ? "status-yes" : "status-no";
-      tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
+   
+  cells.forEach((text, idx) => {
+    const td = document.createElement("td");
+    td.textContent = text;
+
+    if (idx === 5) {
+      td.className = checked ? "status-yes" : "status-no";
+    }
+
+    tr.appendChild(td);
+  });
+
+  // Create the Email Action column
+  const actionCell = document.createElement("td");
+
+  const resendBtn = document.createElement("button");
+  resendBtn.type = "button";
+  resendBtn.className = "secondary";
+  resendBtn.textContent = "Resend Email";
+
+  resendBtn.addEventListener("click", () => {
+    resendEmail(row.id, resendBtn);
+  });
+
+  actionCell.appendChild(resendBtn);
+  tr.appendChild(actionCell);
+
+  tbody.appendChild(tr);
+
   });
 
   const checkedCount = rows.filter((r) => Number(r.checked_in) === 1).length;
@@ -49,6 +71,63 @@ function render(rows) {
   tableWrap.hidden = rows.length === 0;
   if (rows.length === 0) setMessage("No attendees registered yet.", "");
 }
+
+
+async function resendEmail(ticketId, button) {
+  const key = adminKeyInput.value.trim();
+
+  if (!key) {
+    setMessage("Staff key is required.", "error");
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Sending...";
+
+  try {
+    const res = await fetch(
+      `/api/attendees/${encodeURIComponent(ticketId)}/resend`,
+      {
+        method: "POST",
+        headers: {
+          "X-Admin-Key": key
+        }
+      }
+    );
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setMessage(
+        data.error || "Could not resend email.",
+        "error"
+      );
+      return;
+    }
+
+    setMessage(
+      data.message || "Resend requested.",
+      "success"
+    );
+
+    button.textContent = "Requested";
+
+  } catch (err) {
+    setMessage(
+      "Could not reach the server.",
+      "error"
+    );
+
+  } finally {
+    if (button.textContent !== "Requested") {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
+}
+
 
 async function loadAttendees() {
   const key = adminKeyInput.value.trim();
