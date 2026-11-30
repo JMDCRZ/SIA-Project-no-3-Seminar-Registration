@@ -10,8 +10,7 @@ const recoverSection = document.getElementById("recover");
 const recoverToggle = document.getElementById("recover-toggle");
 const recoverForm = document.getElementById("recover-form");
 const recoverMessage = document.getElementById("recover-message");
-const heading = document.querySelector(".card > h1");
-const subtitle = document.querySelector(".card > .subtitle");
+const cardTop = document.querySelector(".card-top");
 
 // Show the QR code + download button instead of the forms
 function showTicket(result) {
@@ -20,8 +19,7 @@ function showTicket(result) {
   ticketId.textContent = "Ticket ID: " + result.id;
   form.hidden = true;
   recoverSection.hidden = true;
-  heading.hidden = true;
-  subtitle.hidden = true;
+  cardTop.hidden = true;
   ticket.hidden = false;
 }
 
@@ -88,8 +86,7 @@ newBtn.addEventListener("click", () => {
   qrImage.removeAttribute("src");
   form.hidden = false;
   recoverSection.hidden = false;
-  heading.hidden = false;
-  subtitle.hidden = false;
+  cardTop.hidden = false;
 });
 
 recoverToggle.addEventListener("click", () => {
