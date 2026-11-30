@@ -75,8 +75,15 @@ form.addEventListener("submit", async (event) => {
       showMessage(result.error || "Something went wrong.", "error");
     }
   } catch (err) {
-    showMessage("Could not reach the server.", "error");
-  } finally {
+  console.error("Registration error:", err);
+
+  showMessage(
+    "We couldn't confirm your registration. " +
+    "Your information may already have been saved. " +
+    "Please use Recover My Ticket before registering again.",
+    "error"
+  );
+} finally {
     submitBtn.disabled = false;
   }
 });
@@ -107,7 +114,14 @@ recoverForm.addEventListener("submit", async (event) => {
         contact_number: document.getElementById("recover_contact").value.trim(),
       }),
     });
-    const result = await response.json();
+    
+    const contentType = response.headers.get("content-type") || "";
+
+    if (!contentType.includes("application/json")) {
+    throw new Error("Server returned a non-JSON response.");
+    }
+
+const result = await response.json();
 
     if (response.ok) {
       recoverForm.reset();

@@ -3,6 +3,7 @@ import io
 import os
 import re
 import uuid
+import threading
 from datetime import datetime, timedelta, timezone
 
 import qrcode
@@ -147,6 +148,18 @@ def send_ticket_email(to_email, full_name, ticket_id):
         "Event Registration Team"
     )
 
+def send_ticket_email_background(email, full_name, ticket_id):
+    try:
+        send_ticket_email(email, full_name, ticket_id)
+        app.logger.info(
+            "Confirmation email sent for ticket %s", ticket_id
+        )
+    except Exception:
+        app.logger.exception(
+            "Failed to send confirmation email for ticket %s",
+            ticket_id
+        )
+
     # Generate the same QR code using the saved ticket ID
     qr_buffer = make_qr_png(ticket_id)
 
@@ -263,19 +276,19 @@ def register():
     except IntegrityError:
         return jsonify(error="This email is already registered."), 409
 
-    email_sent = False
+    # Send email in the background so registration
+    # does not have to wait for Gmail.
+    threading.Thread(
+    target=send_ticket_email_background,
+    args=(email, full_name, ticket_id),
+    daemon=True
+    ).start()
 
-    try:
-        send_ticket_email(email, full_name, ticket_id)
-        email_sent = True
-    except Exception:
-        app.logger.exception("Failed to send confirmation email.")
-
-    # The QR code is made from the ticket ID the moment someone registers.
+    # Return the registration result immediately.
     return jsonify(
-        id=ticket_id,
-        qr_url="/api/qr/" + ticket_id + ".png",
-        email_sent=email_sent
+    id=ticket_id,
+    qr_url="/api/qr/" + ticket_id + ".png",
+    email_status="pending"
     ), 201
 
 # Lets an attendee get their ticket back (for example after closing the tab).
