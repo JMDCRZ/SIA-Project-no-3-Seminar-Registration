@@ -133,8 +133,8 @@ def make_qr_png(text):
 
 
 def send_ticket_email(to_email, full_name, ticket_id):
+    # Create the email
     msg = EmailMessage()
-
     msg["Subject"] = "Your Seminar Registration Confirmation"
     msg["From"] = os.environ["SMTP_EMAIL"]
     msg["To"] = to_email
@@ -143,17 +143,71 @@ def send_ticket_email(to_email, full_name, ticket_id):
         f"Hello {full_name}!\n\n"
         "Thank you for registering for our seminar.\n"
         "Your registration has been confirmed.\n"
-        "Please view your QR ticket in the HTML version "
-        "of this email.\n\n"
+        f"Your Ticket ID is: {ticket_id}\n\n"
+        "Please present your QR code during check-in.\n\n"
         "Event Registration Team"
     )
+
+    # Generate the QR code
+    qr_buffer = make_qr_png(ticket_id)
+
+    # Create HTML email
+    html_body = f"""
+    <html>
+        <body>
+            <h2>Hello, {full_name}!</h2>
+            <p>Thank you for registering for our seminar.</p>
+            <p>Your registration has been confirmed.</p>
+            <p>Here is your QR ticket:</p>
+            <img src="cid:ticket-qr" width="200">
+            <p>Ticket ID: {ticket_id}</p>
+            <p>Please present this QR code during check-in.</p>
+            <p>Event Registration Team</p>
+        </body>
+    </html>
+    """
+
+    msg.add_alternative(html_body, subtype="html")
+
+    # Attach QR code inline
+    html_part = msg.get_payload()[-1]
+    html_part.add_related(
+        qr_buffer.getvalue(),
+        maintype="image",
+        subtype="png",
+        cid="<ticket-qr>",
+        filename="seminar-ticket.png",
+        disposition="inline"
+    )
+
+    # Connect to Gmail SMTP
+    context = ssl.create_default_context()
+
+    with smtplib.SMTP(
+        os.environ["SMTP_SERVER"],
+        int(os.environ["SMTP_PORT"]),
+        timeout=10
+    ) as server:
+
+        server.starttls(context=context)
+
+        server.login(
+            os.environ["SMTP_EMAIL"],
+            os.environ["SMTP_PASSWORD"]
+        )
+
+        server.send_message(msg)
+
 
 def send_ticket_email_background(email, full_name, ticket_id):
     try:
         send_ticket_email(email, full_name, ticket_id)
+
         app.logger.info(
-            "Confirmation email sent for ticket %s", ticket_id
+            "Confirmation email sent for ticket %s",
+            ticket_id
         )
+
     except Exception:
         app.logger.exception(
             "Failed to send confirmation email for ticket %s",
