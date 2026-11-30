@@ -184,7 +184,7 @@ def send_ticket_email(to_email, full_name, ticket_id):
 
     with smtplib.SMTP(
         os.environ["SMTP_SERVER"],
-        int(os.environ["SMTP_PORT"])
+        int(os.environ["SMTP_PORT"]),
         timeout=10
     ) as server:
 
